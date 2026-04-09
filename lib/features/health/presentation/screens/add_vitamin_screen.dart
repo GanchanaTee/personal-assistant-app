@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:personal_assistant_app/features/health/bloc/vitamin/vitamin_bloc.dart';
 import 'package:personal_assistant_app/features/health/bloc/vitamin/vitamin_event.dart';
 import 'package:personal_assistant_app/features/health/data/entities/vitamin.dart';
-import 'package:uuid/uuid.dart';
 
 class AddVitaminScreen extends StatefulWidget {
   const AddVitaminScreen({super.key});
@@ -35,8 +34,7 @@ class _AddVitaminScreenState extends State<AddVitaminScreen> {
 
   void _submitForm() {
     if (_formKey.currentState!.validate()) {
-      final vitamin = Vitamin(
-        id: const Uuid().v4(),
+      final vitamin = Vitamin.create(
         name: _nameController.text.trim(),
         dosage: _dosageController.text.trim(),
         frequency: _frequencyController.text.trim(),

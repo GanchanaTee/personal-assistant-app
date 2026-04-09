@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:uuid/uuid.dart';
 
 class Vitamin extends Equatable {
   final String id;
@@ -18,6 +19,26 @@ class Vitamin extends Equatable {
     required this.timeToEat,
     this.imageUrl,
   });
+
+  /// Factory constructor to create a new Vitamin with auto-generated ID
+  factory Vitamin.create({
+    required String name,
+    required String dosage,
+    required String frequency,
+    required String remaining,
+    required String timeToEat,
+    String? imageUrl,
+  }) {
+    return Vitamin(
+      id: const Uuid().v4(),
+      name: name,
+      dosage: dosage,
+      frequency: frequency,
+      remaining: remaining,
+      timeToEat: timeToEat,
+      imageUrl: imageUrl,
+    );
+  }
 
   @override
   List<Object?> get props => [id, name, dosage, frequency, remaining, timeToEat, imageUrl];

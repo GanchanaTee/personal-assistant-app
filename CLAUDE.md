@@ -116,6 +116,7 @@ This project separates **Domain Entities** from **Data Models** to maintain clea
   - Framework-agnostic
   - Used in BLoC states and UI
   - Clean, testable, independent
+- **Best Practice**: Use factory constructors for entity creation (e.g., `Vitamin.create()`)
 
 ```dart
 // entities/vitamin.dart
@@ -130,9 +131,38 @@ class Vitamin extends Equatable {
     required this.dosage,
   });
 
+  // Factory constructor for creating new entities with auto-generated IDs
+  factory Vitamin.create({
+    required String name,
+    required String dosage,
+    // ... other required fields
+  }) {
+    return Vitamin(
+      id: const Uuid().v4(),
+      name: name,
+      dosage: dosage,
+    );
+  }
+
   @override
   List<Object?> get props => [id, name, dosage];
 }
+```
+
+**When creating entities in UI:**
+```dart
+// Use factory constructor for new entities
+final vitamin = Vitamin.create(
+  name: 'Vitamin D3',
+  dosage: '1000 IU',
+);
+
+// Use default constructor for existing entities (from API/database)
+final existing = Vitamin(
+  id: 'abc-123',
+  name: 'Vitamin D3',
+  dosage: '1000 IU',
+);
 ```
 
 ### **Model** (Data Layer)
