@@ -1,17 +1,52 @@
-# Personal assistant app - Flutter Project Guide
+# Personal Assistant App - Flutter Project Guide
 
 ## 🏗 Project Architecture
 
-This project follows a **Feature-first Layered Architecture**. Each domain-specific functionality is encapsulated within its own folder under `lib/features/`.
+This project follows a **Feature-first Layered Architecture** with BLoC pattern for state management. Each domain-specific functionality is encapsulated within its own folder under `lib/features/`.
 
 ### Folder Structure
 
 - `lib/core/`: Global shared code (routes, themes, constants, network clients).
-- `lib/features/`: Business modules.
-  - `[feature_name]/data/`: Models, Repositories, and Data Sources.
-  - `[feature_name]/logic/`: State management (Providers/Controllers).
-  - `[feature_name]/presentation/`: UI Layer (Screens & Widgets).
+- `lib/features/`: Business modules organized by feature.
+  - `[feature_name]/bloc/`: State management with BLoC pattern.
+    - `[feature]/`: Feature-specific BLoC files (event, state, bloc).
+  - `[feature_name]/data/`: Data layer.
+    - `entities/`: Pure domain models (business logic).
+    - `models/`: Data transfer objects with JSON serialization (API communication).
+    - `repositories/`: Repository abstract interfaces and implementations.
+    - `providers/`: Dependency injection providers.
+  - `[feature_name]/presentation/`: UI Layer.
+    - `screens/`: Full-screen widgets.
+    - `widgets/`: Reusable UI components.
 - `lib/services/`: Low-level platform/infrastructure services (API, Local Storage).
+
+### Example Feature Structure (Health)
+
+```
+lib/features/health/
+├── bloc/
+│   └── vitamin/
+│       ├── vitamin_event.dart      # BLoC events
+│       ├── vitamin_state.dart      # BLoC states
+│       └── vitamin_bloc.dart       # Business logic
+├── data/
+│   ├── entities/
+│   │   └── vitamin.dart            # Pure domain model
+│   ├── models/
+│   │   └── vitamin_model.dart      # DTO with JSON (API)
+│   ├── repositories/
+│   │   ├── vitamin_repository.dart      # Abstract interface
+│   │   └── vitamin_repository_impl.dart # Implementation
+│   └── providers/
+│       └── vitamin_provider.dart   # DI wrapper
+└── presentation/
+    ├── screens/
+    │   ├── health_screen.dart
+    │   └── vitamins_screen.dart
+    └── widgets/
+        ├── featured_card.dart
+        └── vitamins_card.dart
+```
 
 ## 🧭 Routing System
 
@@ -21,6 +56,230 @@ We use **GoRouter** with `StatefulShellRoute` to maintain state across Bottom Na
 - Route names are stored in: `lib/core/routes/app_routes.dart`
 - **Main Wrapper**: The `MainScreen` acts as a navigation shell using `StatefulNavigationShell`.
 
+### Sub-routes
+
+Child routes use a nested class structure in `app_routes.dart`:
+
+```dart
+abstract class AppRoutes {
+  static const String health = '/health';
+  static const String vitamins = '/health/vitamins'; // Full path for navigation
+}
+
+class HealthRoutes {
+  static const String vitamins = 'vitamins'; // Relative path for router
+}
+```
+
+## 🎯 State Management (BLoC)
+
+This project uses the **BLoC pattern** for state management:
+
+- **Events**: Actions/user interactions (`AddVitamin`, `LoadVitamins`)
+- **States**: UI states (`VitaminLoading`, `VitaminLoaded`, `VitaminError`)
+- **BLoC**: Business logic that connects events to states
+- **Repository**: Data layer (in-memory, local storage, API)
+
+### Usage in UI
+
+```dart
+// 1. Provide BLoC at app level (app.dart)
+MultiBlocProvider(
+  providers: [VitaminBlocProvider.provide()],
+  child: MaterialApp.router(...),
+)
+
+// 2. Consume BLoC in screen
+BlocBuilder<VitaminBloc, VitaminState>(
+  builder: (context, state) {
+    if (state is VitaminLoaded) {
+      return ListView(children: state.vitamins);
+    }
+    return CircularProgressIndicator();
+  },
+)
+
+// 3. Dispatch events
+context.read<VitaminBloc>().add(AddVitamin(vitamin));
+```
+
+## 📦 Model vs Entity Pattern
+
+This project separates **Domain Entities** from **Data Models** to maintain clean architecture:
+
+### **Entity** (Business Logic Layer)
+
+- **Location**: `data/entities/`
+- **Purpose**: Pure Dart classes representing business concepts
+- **Characteristics**:
+  - No JSON serialization logic
+  - Framework-agnostic
+  - Used in BLoC states and UI
+  - Clean, testable, independent
+
+```dart
+// entities/vitamin.dart
+class Vitamin extends Equatable {
+  final String id;
+  final String name;
+  final String dosage;
+
+  const Vitamin({
+    required this.id,
+    required this.name,
+    required this.dosage,
+  });
+
+  @override
+  List<Object?> get props => [id, name, dosage];
+}
+```
+
+### **Model** (Data Layer)
+
+- **Location**: `data/models/`
+- **Purpose**: Data Transfer Objects (DTOs) for API communication
+- **Characteristics**:
+  - Contains `fromJson()` and `toJson()`
+  - Maps API field names (snake_case) to Entity fields (camelCase)
+  - Only used in Repository layer
+  - Handles serialization/deserialization
+
+```dart
+// models/vitamin_model.dart
+class VitaminModel {
+  final String id;
+  final String name;
+  final String dosage;
+
+  VitaminModel({...});
+
+  factory VitaminModel.fromJson(Map<String, dynamic> json) {
+    return VitaminModel(
+      id: json['id'],
+      name: json['name'],
+      dosage: json['dosage_amount'], // API field mapping
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'dosage_amount': dosage, // API field mapping
+    };
+  }
+
+  // Convert Model → Entity
+  Vitamin toEntity() => Vitamin(...);
+
+  // Convert Entity → Model
+  factory VitaminModel.fromEntity(Vitamin entity) => VitaminModel(...);
+}
+```
+
+### **Repository** (Converter)
+
+- **Purpose**: Converts between Model and Entity
+- **Internal Storage**: Uses Models
+- **Public API**: Exposes Entities
+- **File Structure**: Separated into abstract interface and implementation
+
+```dart
+// repositories/vitamin_repository.dart (Abstract Interface)
+abstract class VitaminRepository {
+  List<Vitamin> getVitamins();
+  Vitamin? getVitaminById(String id);
+  void addVitamin(Vitamin vitamin);
+  void updateVitamin(Vitamin vitamin);
+  void deleteVitamin(String id);
+}
+
+// repositories/vitamin_repository_impl.dart (Implementation)
+class VitaminRepositoryImpl implements VitaminRepository {
+  final List<VitaminModel> _models = []; // Internal: Models
+
+  @override
+  List<Vitamin> getVitamins() {
+    // Model → Entity when returning to business layer
+    return _models.map((m) => m.toEntity()).toList();
+  }
+
+  @override
+  void addVitamin(Vitamin vitamin) {
+    // Entity → Model when storing
+    _models.add(VitaminModel.fromEntity(vitamin));
+  }
+}
+```
+
+**Benefits of Separation:**
+
+- Easier testing (mock abstract interface)
+- Multiple implementations possible (in-memory, API, cached)
+- Clear contract vs implementation
+- Better dependency injection
+
+### **Benefits:**
+
+✅ **Clean Entities** - Not tied to API structure
+✅ **Easy API Changes** - Update only Models
+✅ **Better Testing** - Mock Entities without JSON
+✅ **Framework Independence** - Entities don't know about JSON
+✅ **Single Responsibility** - Each layer has one job
+✅ **Interface Segregation** - Abstract contract vs implementation
+
+## 🗂️ Repository Pattern
+
+This project separates repository abstract interfaces from their implementations:
+
+### **Structure:**
+
+```
+repositories/
+├── [feature]_repository.dart       # Abstract interface
+└── [feature]_repository_impl.dart  # Implementation
+```
+
+### **Usage:**
+
+**1. Abstract Interface** (`vitamin_repository.dart`)
+
+```dart
+abstract class VitaminRepository {
+  List<Vitamin> getVitamins();
+  void addVitamin(Vitamin vitamin);
+}
+```
+
+**2. Implementation** (`vitamin_repository_impl.dart`)
+
+```dart
+class VitaminRepositoryImpl implements VitaminRepository {
+  @override
+  List<Vitamin> getVitamins() { /* ... */ }
+}
+```
+
+**3. Provider** (`vitamin_bloc_provider.dart`)
+
+```dart
+class VitaminBlocProvider {
+  static BlocProvider<VitaminBloc> provide() {
+    return BlocProvider<VitaminBloc>(
+      create: (context) => VitaminBloc(VitaminRepositoryImpl()),
+    );
+  }
+}
+```
+
+### **Benefits:**
+
+✅ **Testability** - Mock abstract interface easily
+✅ **Flexibility** - Multiple implementations (API, cache, in-memory)
+✅ **Clear Contract** - Interface defines what, impl defines how
+✅ **Dependency Injection** - Easy to swap implementations
+
 ## 🛠 Coding Standards
 
 - **Naming Convention**:
@@ -28,11 +287,13 @@ We use **GoRouter** with `StatefulShellRoute` to maintain state across Bottom Na
   - Classes: `PascalCase`
   - Variables/Functions: `camelCase`
 - **Widgets**: Use `StatelessWidget` by default. Use `StatefulWidget` only when local state is required.
+- **BLoC Files**: Group by feature (e.g., `bloc/vitamin/` instead of `bloc/`)
+- **Entities**: Use `Equatable` for value comparison in BLoC states
 
 ## 🔌 Import & Path Rules
 
-- **Internal Feature Imports**: Use **Relative paths** (e.g., `../../logic/my_provider.dart`) when importing files within the same feature module.
-- **Cross-Feature Imports**: Use **Package paths** (e.g., `package:my_app/core/widgets/button.dart`) when importing from `core`, `services`, or other features.
+- **Internal Feature Imports**: Use **Relative paths** (e.g., `../../data/entities/vitamin.dart`) when importing files within the same feature module.
+- **Cross-Feature Imports**: Use **Package paths** (e.g., `package:personal_assistant_app/core/routes/app_routes.dart`) when importing from `core`, `services`, or other features.
 - **Barrel Files**: Create a `[feature_name].dart` at the root of each feature to export public components, reducing import clutter.
 - **Ordering**:
   1. Dart imports
@@ -46,3 +307,5 @@ We use **GoRouter** with `StatefulShellRoute` to maintain state across Bottom Na
 - Unit Tests: `flutter test`
 - Fix Imports: `dart fix --apply`
 - Re-generate Code: `flutter pub run build_runner build --delete-conflicting-outputs`
+- Hot Reload: Press `r` in terminal
+- Hot Restart: Press `R` in terminal
