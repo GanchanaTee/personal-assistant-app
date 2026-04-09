@@ -18,21 +18,3 @@ class AddVitamin extends VitaminEvent {
   @override
   List<Object?> get props => [vitamin];
 }
-
-class UpdateVitamin extends VitaminEvent {
-  final Vitamin vitamin;
-
-  const UpdateVitamin(this.vitamin);
-
-  @override
-  List<Object?> get props => [vitamin];
-}
-
-class DeleteVitamin extends VitaminEvent {
-  final String id;
-
-  const DeleteVitamin(this.id);
-
-  @override
-  List<Object?> get props => [id];
-}

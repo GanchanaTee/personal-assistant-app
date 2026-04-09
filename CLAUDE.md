@@ -310,6 +310,132 @@ class VitaminBlocProvider {
 ✅ **Clear Contract** - Interface defines what, impl defines how
 ✅ **Dependency Injection** - Easy to swap implementations
 
+## 🧪 Testing
+
+This project follows Flutter testing best practices with a mirror structure under the `test/` directory.
+
+### Test File Structure
+
+Tests mirror the `lib/` directory structure for easy navigation:
+
+```
+personal_assistant_app/
+├── lib/
+│   └── features/health/
+│       ├── data/entities/vitamin.dart
+│       └── bloc/vitamin/vitamin_bloc.dart
+└── test/
+    └── features/health/
+        ├── data/entities/vitamin_test.dart
+        └── bloc/vitamin/vitamin_bloc_test.dart
+```
+
+### Testing Conventions
+
+1. **File Naming**: Append `_test.dart` to the source file name
+2. **Group Tests**: Use `group()` to organize related tests
+3. **Descriptive Names**: Test names should clearly describe what is being tested
+4. **Arrange-Act-Assert**: Structure tests logically
+5. **Mock Repositories**: Use simple implementations of abstract interfaces for testing
+
+### Entity Tests
+
+Test domain logic, equality, and factory constructors:
+
+```dart
+void main() {
+  group('Vitamin', () {
+    group('Factory Constructor - create', () {
+      test('should create a Vitamin with auto-generated ID', () {
+        final vitamin = Vitamin.create(
+          name: 'Vitamin D3',
+          dosage: '1000 IU',
+          frequency: 'Once daily',
+          remaining: '30/60',
+          timeToEat: 'With breakfast',
+        );
+
+        expect(vitamin.id, isNotEmpty);
+        expect(vitamin.name, 'Vitamin D3');
+      });
+    });
+
+    group('Equatable', () {
+      test('should be equal when all properties are the same', () {
+        const vitamin1 = Vitamin(id: '1', name: 'D3', ...);
+        const vitamin2 = Vitamin(id: '1', name: 'D3', ...);
+
+        expect(vitamin1, equals(vitamin2));
+      });
+    });
+  });
+}
+```
+
+### BLoC Tests
+
+Test state transitions and event handling with mock repositories:
+
+```dart
+class MockVitaminRepository implements VitaminRepository {
+  final List<Vitamin> _vitamins = [];
+
+  @override
+  List<Vitamin> getVitamins() => List.unmodifiable(_vitamins);
+
+  @override
+  void addVitamin(Vitamin vitamin) => _vitamins.add(vitamin);
+  // ... other methods
+}
+
+void main() {
+  late MockVitaminRepository repository;
+  late VitaminBloc bloc;
+
+  setUp(() {
+    repository = MockVitaminRepository();
+    bloc = VitaminBloc(repository);
+  });
+
+  tearDown(() => bloc.close());
+
+  group('AddVitamin', () {
+    test('should emit [VitaminLoading, VitaminLoaded] when adding succeeds', () {
+      final vitamin = const Vitamin(...);
+
+      final expected = [
+        VitaminLoading(),
+        VitaminLoaded([vitamin]),
+      ];
+
+      expectLater(bloc.stream, emitsInOrder(expected));
+      bloc.add(AddVitamin(vitamin));
+    });
+  });
+}
+```
+
+### Testing Best Practices
+
+✅ **Mock Interfaces** - Implement abstract interfaces, not concrete classes  
+✅ **Test States** - Verify state transitions in BLoC tests  
+✅ **Test Equality** - Ensure Equatable works correctly for entities  
+✅ **Use expectLater** - For async state emissions in BLoC  
+✅ **Clean Up** - Use `tearDown()` to close BLoCs and release resources  
+
+### Running Tests
+
+```bash
+# Run all tests
+flutter test
+
+# Run specific test file
+flutter test test/features/health/data/entities/vitamin_test.dart
+
+# Run with coverage
+flutter test --coverage
+```
+
 ## 🛠 Coding Standards
 
 - **Naming Convention**:

@@ -9,8 +9,6 @@ class VitaminBloc extends Bloc<VitaminEvent, VitaminState> {
   VitaminBloc(this.repository) : super(VitaminInitial()) {
     on<LoadVitamins>(_onLoadVitamins);
     on<AddVitamin>(_onAddVitamin);
-    on<UpdateVitamin>(_onUpdateVitamin);
-    on<DeleteVitamin>(_onDeleteVitamin);
   }
 
   void _onLoadVitamins(LoadVitamins event, Emitter<VitaminState> emit) {
@@ -27,28 +25,6 @@ class VitaminBloc extends Bloc<VitaminEvent, VitaminState> {
     emit(VitaminLoading());
     try {
       repository.addVitamin(event.vitamin);
-      final vitamins = repository.getVitamins();
-      emit(VitaminLoaded(vitamins));
-    } catch (e) {
-      emit(VitaminError(e.toString()));
-    }
-  }
-
-  void _onUpdateVitamin(UpdateVitamin event, Emitter<VitaminState> emit) {
-    emit(VitaminLoading());
-    try {
-      repository.updateVitamin(event.vitamin);
-      final vitamins = repository.getVitamins();
-      emit(VitaminLoaded(vitamins));
-    } catch (e) {
-      emit(VitaminError(e.toString()));
-    }
-  }
-
-  void _onDeleteVitamin(DeleteVitamin event, Emitter<VitaminState> emit) {
-    emit(VitaminLoading());
-    try {
-      repository.deleteVitamin(event.id);
       final vitamins = repository.getVitamins();
       emit(VitaminLoaded(vitamins));
     } catch (e) {
