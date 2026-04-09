@@ -22,9 +22,7 @@ class _MainScreenState extends State<MainScreen> {
         centerTitle: false,
         title: const Row(
           mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Text('Personal Assistant App'),
-          ],
+          children: [Text('Personal Assistant App')],
         ),
       ),
       body: widget.navigationShell,
@@ -32,18 +30,12 @@ class _MainScreenState extends State<MainScreen> {
         currentIndex: widget.navigationShell.currentIndex,
         onTap: _onItemTapped,
         items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: 'Home',
-          ),
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
           BottomNavigationBarItem(
             icon: Icon(Icons.medication),
-            label: 'Vitamins',
+            label: 'Health',
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person),
-            label: 'Profile',
-          ),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
     );

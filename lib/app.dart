@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'core/routes/router.dart';
+import 'package:personal_assistant_app/core/routes/router.dart';
 
 class App extends StatelessWidget {
   const App({super.key});

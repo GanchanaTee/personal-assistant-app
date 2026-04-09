@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personal_assistant_app/core/routes/app_routes.dart';
+import 'package:personal_assistant_app/features/health/presentation/screens/health_screen.dart';
+import 'package:personal_assistant_app/features/health/presentation/screens/vitamins_screen.dart';
 import 'package:personal_assistant_app/features/home/presentation/screens/home_screen.dart';
 import 'package:personal_assistant_app/features/main/presentation/screens/main_screen.dart';
 import 'package:personal_assistant_app/features/profile/presentation/screens/profile_screen.dart';
-import 'package:personal_assistant_app/features/vitamins/presentation/screens/vitamins_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -27,13 +28,21 @@ final GoRouter router = GoRouter(
             ),
           ],
         ),
-        // Branch 2: Vitamins
+        // Branch 2: Health
         StatefulShellBranch(
           routes: [
             GoRoute(
-              path: AppRoutes.vitamins,
-              name: 'Vitamins',
-              builder: (context, state) => const VitaminsScreen(),
+              path: AppRoutes.health,
+              name: 'Health',
+              builder: (context, state) => const HealthScreen(),
+              routes: [
+                GoRoute(
+                  path: HealthRoutes.vitamins,
+                  name: 'Vitamins',
+                  parentNavigatorKey: _rootNavigatorKey,
+                  builder: (context, state) => const VitaminsScreen(),
+                ),
+              ],
             ),
           ],
         ),
