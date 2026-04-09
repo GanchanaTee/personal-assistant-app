@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personal_assistant_app/core/routes/app_routes.dart';
+import 'package:personal_assistant_app/features/health/presentation/screens/add_vitamin_screen.dart';
 import 'package:personal_assistant_app/features/health/presentation/screens/health_screen.dart';
 import 'package:personal_assistant_app/features/health/presentation/screens/vitamins_screen.dart';
 import 'package:personal_assistant_app/features/home/presentation/screens/home_screen.dart';
@@ -41,6 +42,14 @@ final GoRouter router = GoRouter(
                   name: 'Vitamins',
                   parentNavigatorKey: _rootNavigatorKey,
                   builder: (context, state) => const VitaminsScreen(),
+                  routes: [
+                    GoRoute(
+                      path: HealthRoutes.addVitamin,
+                      name: 'AddVitamin',
+                      parentNavigatorKey: _rootNavigatorKey,
+                      builder: (context, state) => const AddVitaminScreen(),
+                    ),
+                  ],
                 ),
               ],
             ),

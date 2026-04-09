@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:personal_assistant_app/core/routes/app_routes.dart';
 import 'package:personal_assistant_app/features/health/bloc/vitamin/vitamin_bloc.dart';
 import 'package:personal_assistant_app/features/health/bloc/vitamin/vitamin_event.dart';
 import 'package:personal_assistant_app/features/health/bloc/vitamin/vitamin_state.dart';
@@ -45,7 +47,7 @@ class _VitaminsScreenState extends State<VitaminsScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          // TODO: Navigate to add vitamin screen
+          context.push(AppRoutes.addVitamin);
         },
         child: const Icon(Icons.add),
       ),
