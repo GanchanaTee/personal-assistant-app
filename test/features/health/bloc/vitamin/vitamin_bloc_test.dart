@@ -3,6 +3,8 @@ import 'package:personal_assistant_app/features/health/bloc/vitamin/vitamin_bloc
 import 'package:personal_assistant_app/features/health/bloc/vitamin/vitamin_event.dart';
 import 'package:personal_assistant_app/features/health/bloc/vitamin/vitamin_state.dart';
 import 'package:personal_assistant_app/features/health/data/entities/vitamin.dart';
+import 'package:personal_assistant_app/features/health/data/entities/vitamin_intake.dart';
+import 'package:personal_assistant_app/features/health/data/repositories/vitamin_intake_repository.dart';
 import 'package:personal_assistant_app/features/health/data/repositories/vitamin_repository.dart';
 
 class MockVitaminRepository implements VitaminRepository {
@@ -39,13 +41,37 @@ class MockVitaminRepository implements VitaminRepository {
   }
 }
 
+class MockVitaminIntakeRepository implements VitaminIntakeRepository {
+  final List<VitaminIntake> _intakes = [];
+
+  @override
+  List<VitaminIntake> getIntakes() => List.unmodifiable(_intakes);
+
+  @override
+  List<VitaminIntake> getIntakesForVitamin(String vitaminId) {
+    return _intakes.where((intake) => intake.vitaminId == vitaminId).toList();
+  }
+
+  @override
+  List<VitaminIntake> getTodayIntakes() {
+    return _intakes.where((intake) => intake.isToday).toList();
+  }
+
+  @override
+  void recordIntake(VitaminIntake intake) {
+    _intakes.add(intake);
+  }
+}
+
 void main() {
   late MockVitaminRepository repository;
+  late MockVitaminIntakeRepository intakeRepository;
   late VitaminBloc bloc;
 
   setUp(() {
     repository = MockVitaminRepository();
-    bloc = VitaminBloc(repository);
+    intakeRepository = MockVitaminIntakeRepository();
+    bloc = VitaminBloc(repository, intakeRepository);
   });
 
   tearDown(() {
@@ -69,27 +95,25 @@ void main() {
     });
 
     group('LoadVitamins', () {
-      test(
-        'should emit [VitaminLoading, VitaminLoaded] when loading succeeds',
-        () {
-          // Arrange
-          repository.addVitamin(testVitamin);
+      test('should emit [VitaminLoading, VitaminLoaded] when loading succeeds',
+          () {
+        // Arrange
+        repository.addVitamin(testVitamin);
 
-          // Assert later
-          final expected = [
-            VitaminLoading(),
-            VitaminLoaded([testVitamin]),
-          ];
+        // Assert later
+        final expected = [
+          VitaminLoading(),
+          VitaminLoaded([testVitamin], []),
+        ];
 
-          expectLater(bloc.stream, emitsInOrder(expected));
+        expectLater(bloc.stream, emitsInOrder(expected));
 
-          // Act
-          bloc.add(LoadVitamins());
-        },
-      );
+        // Act
+        bloc.add(LoadVitamins());
+      });
 
       test('should emit empty list when no vitamins exist', () {
-        final expected = [VitaminLoading(), VitaminLoaded([])];
+        final expected = [VitaminLoading(), VitaminLoaded([], [])];
 
         expectLater(bloc.stream, emitsInOrder(expected));
 
@@ -98,24 +122,22 @@ void main() {
     });
 
     group('AddVitamin', () {
-      test(
-        'should emit [VitaminLoading, VitaminLoaded] when adding succeeds',
-        () {
-          final expected = [
-            VitaminLoading(),
-            VitaminLoaded([testVitamin]),
-          ];
+      test('should emit [VitaminLoading, VitaminLoaded] when adding succeeds',
+          () {
+        final expected = [
+          VitaminLoading(),
+          VitaminLoaded([testVitamin], []),
+        ];
 
-          expectLater(bloc.stream, emitsInOrder(expected));
+        expectLater(bloc.stream, emitsInOrder(expected));
 
-          bloc.add(AddVitamin(testVitamin));
-        },
-      );
+        bloc.add(AddVitamin(testVitamin));
+      });
 
       test('should add vitamin to repository', () async {
         bloc.add(AddVitamin(testVitamin));
 
-        // Wait for bloc to finish processing (skip initial state, wait for loaded)
+        // Wait for bloc to finish processing
         await bloc.stream.skip(1).first;
 
         expect(repository.getVitamins(), contains(testVitamin));
@@ -136,12 +158,62 @@ void main() {
 
         final expectedStates = [
           VitaminLoading(),
-          VitaminLoaded([testVitamin]),
+          VitaminLoaded([testVitamin], []),
           VitaminLoading(),
-          VitaminLoaded([testVitamin, vitamin2]),
+          VitaminLoaded([testVitamin, vitamin2], []),
         ];
 
         expectLater(bloc.stream, emitsInOrder(expectedStates));
+      });
+    });
+
+    group('TakeVitamin', () {
+      test('should emit [VitaminLoading, VitaminLoaded] when taking succeeds',
+          () {
+        // Arrange
+        repository.addVitamin(testVitamin);
+
+        // Assert later
+        final expected = [
+          VitaminLoading(),
+          isA<VitaminLoaded>(),
+        ];
+
+        expectLater(bloc.stream, emitsInOrder(expected));
+
+        // Act
+        bloc.add(TakeVitamin(testVitamin.id));
+      });
+
+      test('should record intake in repository', () async {
+        // Arrange
+        repository.addVitamin(testVitamin);
+        bloc.add(LoadVitamins());
+        await bloc.stream.skip(1).first; // Wait for load
+
+        // Act
+        bloc.add(TakeVitamin(testVitamin.id));
+        await bloc.stream.skip(1).first; // Wait for take
+
+        // Assert
+        expect(intakeRepository.getTodayIntakes().length, 1);
+        expect(intakeRepository.getTodayIntakes().first.vitaminId, testVitamin.id);
+      });
+
+      test('should handle taking same vitamin multiple times', () async {
+        // Arrange
+        repository.addVitamin(testVitamin);
+        bloc.add(LoadVitamins());
+        await bloc.stream.skip(1).first; // Wait for load
+
+        // Act - take the vitamin twice
+        bloc.add(TakeVitamin(testVitamin.id));
+        await bloc.stream.skip(1).first; // Wait for first take
+        bloc.add(TakeVitamin(testVitamin.id));
+        await bloc.stream.skip(1).first; // Wait for second take
+
+        // Assert
+        expect(intakeRepository.getTodayIntakes().length, 2);
       });
     });
   });
