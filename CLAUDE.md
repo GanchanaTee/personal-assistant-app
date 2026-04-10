@@ -446,6 +446,53 @@ flutter test --coverage
 - **BLoC Files**: Group by feature (e.g., `bloc/vitamin/` instead of `bloc/`)
 - **Entities**: Use `Equatable` for value comparison in BLoC states
 
+## 🎨 App Icons
+
+This project uses **flutter_launcher_icons** package to automatically generate app icons for all platforms from a single source image.
+
+### Icon Configuration
+
+- **Source Icon**: `assets/icon.png` - Single high-resolution icon used for all platforms
+- **Package**: `flutter_launcher_icons: ^0.14.4`
+- **Config Location**: `pubspec.yaml` under `flutter_launcher_icons:` section
+
+### Platform-Specific Icons
+
+After running the icon generator, platform-specific icons are created:
+
+- **Android**: `android/app/src/main/res/mipmap-*` directories
+- **iOS**: `ios/Runner/Assets.xcassets/AppIcon.appiconset/`
+- **macOS**: `macos/Runner/Assets.xcassets/AppIcon.appiconset/` (various sizes: 16, 32, 64, 128, 256, 512, 1024)
+- **Windows**: `windows/runner/resources/app_icon.ico`
+- **Web**: Generated web favicon files
+
+### Using the App Icon in UI
+
+The app icon can be used in widgets via `Image.asset`:
+
+```dart
+// MainScreen AppBar example
+Image.asset('assets/icon.png', width: 44, height: 44)
+```
+
+### Regenerating Icons
+
+After modifying the source icon (`assets/icon.png`), regenerate platform-specific icons:
+
+```bash
+flutter pub run flutter_launcher_icons
+```
+
+### Asset Declaration
+
+Ensure the source icon is declared in `pubspec.yaml`:
+
+```yaml
+flutter:
+  assets:
+    - assets/icon.png
+```
+
 ## 🔌 Import & Path Rules
 
 - **Internal Feature Imports**: Use **Relative paths** (e.g., `../../data/entities/vitamin.dart`) when importing files within the same feature module.
